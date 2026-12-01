@@ -13,11 +13,13 @@ CASES = [
 ]
 
 
-def benchmark(repeats=3, max_nodes=20000, output='benchmark_results.csv'):
+def benchmark(repeats=3, max_nodes=20000, output='benchmark_results.csv', cases=None):
+    if cases is None: cases = CASES
     if repeats < 1: raise ValueError('repeats must be positive')
     courses, constraints, tracks = load_courses(), load_constraints(), load_tracks()
     rows = []
-    for major, track, math in CASES:
+
+    for major, track, math in cases:
         for algorithm, fn in [('CSP', plan_degree), ('Greedy', greedy_plan)]:
             times = []
             for run in range(1, repeats+1):
