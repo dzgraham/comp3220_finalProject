@@ -2,7 +2,7 @@
 
 import unittest
 
-from csp.course_selection import (
+from tests.planner_helpers import (
     find_degree_selections, iter_degree_selections, select_degree_courses
 )
 from csp.constraints import prerequisites_satisfied

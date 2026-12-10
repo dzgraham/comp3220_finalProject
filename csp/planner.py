@@ -1,6 +1,7 @@
 # Coordinate elective and semester CSP search, then verify the full plan.
 
-import argparse
+# Not used by the UI; retained as comments for reference.
+# import argparse
 
 from csp.constraints import MATH_PREFIXES, TimetableIndex, build_semesters, validate_semester_plan
 from csp.course_selection import (
@@ -13,25 +14,26 @@ from csp.search import SearchBudget
 from csp.solver import _find_partial_degree_plan
 
 
-def verify_degree_plan(major, selected_courses, plan, courses, constraints, tracks,
-                       semesters, approved_courses=None, allow_unknown=True, *, math_track=None):
-    # Verify actual courses and semesters independently of search caches.
-    # Check graduation requirements and semester assignments separately.
-
-    selection = validate_degree_selection(
-        major, selected_courses, courses, constraints, tracks, approved_courses,
-        math_track=math_track
-    )
-
-    schedule = validate_semester_plan(
-        plan, courses, constraints, semesters, approved_courses=approved_courses,
-        allow_unknown=allow_unknown, expected_courses=selected_courses
-    )
-
-    errors = selection["errors"] + schedule["errors"]
-
-    return {"valid": not errors, "errors": errors,
-            "tentative_courses": schedule["tentative_courses"]}
+# Not used by the UI; retained as comments for reference.
+# def verify_degree_plan(major, selected_courses, plan, courses, constraints, tracks,
+#                        semesters, approved_courses=None, allow_unknown=True, *, math_track=None):
+#     # Verify actual courses and semesters independently of search caches.
+#     # Check graduation requirements and semester assignments separately.
+#
+#     selection = validate_degree_selection(
+#         major, selected_courses, courses, constraints, tracks, approved_courses,
+#         math_track=math_track
+#     )
+#
+#     schedule = validate_semester_plan(
+#         plan, courses, constraints, semesters, approved_courses=approved_courses,
+#         allow_unknown=allow_unknown, expected_courses=selected_courses
+#     )
+#
+#     errors = selection["errors"] + schedule["errors"]
+#
+#     return {"valid": not errors, "errors": errors,
+#             "tentative_courses": schedule["tentative_courses"]}
 
 
 def _degree_candidates(blueprint, courses, preferred, math_track):
@@ -225,82 +227,84 @@ def generate_full_degree_plan(major, track=None, years=3, include_summer=False,
     )
 
 
-def main():
-    parser = argparse.ArgumentParser(description="CSP full-degree planner")
-    tracks = load_tracks()
-    parser.add_argument("--major", default="computer_science", choices=tracks["majors"],
-                        help="Major to plan (default: computer_science)")
-    parser.add_argument("--track", choices=tracks["tracks"],
-                        help="Elective specialization, available to every major")
-    parser.add_argument("--math-track", choices=tracks["math_tracks"],
-                        help="Optional math specialization; enables MATH and STAT courses")
-    parser.add_argument("--years", type=int, default=3)
-    parser.add_argument("--include-summer", action="store_true")
-    parser.add_argument("--strict-timetable", action="store_true")
-    parser.add_argument("--approved-courses", nargs="*", default=[])
-    parser.add_argument("--max-nodes", type=int, default=20000)
+# Not used by the UI; retained as comments for reference.
+# def main():
+#     parser = argparse.ArgumentParser(description="CSP full-degree planner")
+#     tracks = load_tracks()
+#     parser.add_argument("--major", default="computer_science", choices=tracks["majors"],
+#                         help="Major to plan (default: computer_science)")
+#     parser.add_argument("--track", choices=tracks["tracks"],
+#                         help="Elective specialization, available to every major")
+#     parser.add_argument("--math-track", choices=tracks["math_tracks"],
+#                         help="Optional math specialization; enables MATH and STAT courses")
+#     parser.add_argument("--years", type=int, default=3)
+#     parser.add_argument("--include-summer", action="store_true")
+#     parser.add_argument("--strict-timetable", action="store_true")
+#     parser.add_argument("--approved-courses", nargs="*", default=[])
+#     parser.add_argument("--max-nodes", type=int, default=20000)
+#
+#     args = parser.parse_args()
+#
+#     options = dict(math_track=args.math_track, years=args.years, include_summer=args.include_summer,
+#                    allow_unknown=not args.strict_timetable,
+#                    approved_courses=args.approved_courses, max_nodes=args.max_nodes)
+#
+#     try:
+#         result = generate_full_degree_plan(args.major, args.track, **options)
+#     except ValueError as exc:
+#         parser.error(str(exc))
+#
+#     print("AI-BASED DEGREE PLANNER")
+#     print("Major:", result["major"])
+#
+#     if result["track"] is not None:
+#         print("Track:", result["track"])
+#
+#     print("Math track:", result["math_track"] or "None")
+#
+#     print("Status:", result["status"])
+#
+#     # Display a safe partial schedule too, even when graduation is incomplete.
+#     if result["plan"]:
+#         courses = load_courses()
+#         semesters = build_semesters(args.years, args.include_summer)
+#
+#         # Show the whole planning period, including any unused summer terms.
+#         for semester in semesters:
+#             sid = semester["id"]
+#             codes = result["plan"].get(sid, [])
+#             credits = result["semester_credits"].get(sid, 0)
+#
+#             print(f"\n{sid} ({credits} credits)")
+#
+#             if not codes:
+#                 print("  No courses assigned")
+#
+#             for code in codes:
+#                 print(f"  {code}: {courses[code]['title']}")
+#
+#         print(f"\nTotal scheduled credits: {result['scheduled_credits']}")
+#
+#         if result["tentative_courses"]:
+#             print("Courses requiring confirmation:", ", ".join(result["tentative_courses"]))
+#
+#     if not result["complete"]:
+#         print("Full degree not completed:", result["reason"])
+#         print("Credits still needed:", result["credit_shortfall"])
+#
+#         if result["missing_courses"]:
+#             print("Missing compulsory courses:", ", ".join(result["missing_courses"]))
+#
+#         for error in result["unsatisfied_requirements"]:
+#             print("-", error)
+#
+#     print(f"Nodes explored: {result['nodes_explored']}")
+#     print(f"Backtracks: {result['backtracks']}")
+#     print(f"Execution time: {result['execution_time']:.4f} seconds")
+#
+#     return 0 if result["complete"] else 1
 
-    args = parser.parse_args()
 
-    options = dict(math_track=args.math_track, years=args.years, include_summer=args.include_summer,
-                   allow_unknown=not args.strict_timetable,
-                   approved_courses=args.approved_courses, max_nodes=args.max_nodes)
-
-    try:
-        result = generate_full_degree_plan(args.major, args.track, **options)
-    except ValueError as exc:
-        parser.error(str(exc))
-
-    print("AI-BASED DEGREE PLANNER")
-    print("Major:", result["major"])
-
-    if result["track"] is not None:
-        print("Track:", result["track"])
-
-    print("Math track:", result["math_track"] or "None")
-
-    print("Status:", result["status"])
-
-    # Display a safe partial schedule too, even when graduation is incomplete.
-    if result["plan"]:
-        courses = load_courses()
-        semesters = build_semesters(args.years, args.include_summer)
-
-        # Show the whole planning period, including any unused summer terms.
-        for semester in semesters:
-            sid = semester["id"]
-            codes = result["plan"].get(sid, [])
-            credits = result["semester_credits"].get(sid, 0)
-
-            print(f"\n{sid} ({credits} credits)")
-
-            if not codes:
-                print("  No courses assigned")
-
-            for code in codes:
-                print(f"  {code}: {courses[code]['title']}")
-
-        print(f"\nTotal scheduled credits: {result['scheduled_credits']}")
-
-        if result["tentative_courses"]:
-            print("Courses requiring confirmation:", ", ".join(result["tentative_courses"]))
-
-    if not result["complete"]:
-        print("Full degree not completed:", result["reason"])
-        print("Credits still needed:", result["credit_shortfall"])
-
-        if result["missing_courses"]:
-            print("Missing compulsory courses:", ", ".join(result["missing_courses"]))
-
-        for error in result["unsatisfied_requirements"]:
-            print("-", error)
-
-    print(f"Nodes explored: {result['nodes_explored']}")
-    print(f"Backtracks: {result['backtracks']}")
-    print(f"Execution time: {result['execution_time']:.4f} seconds")
-
-    return 0 if result["complete"] else 1
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())
+# Not used by the UI; retained as comments for reference.
+# if __name__ == "__main__":
+#     raise SystemExit(main())

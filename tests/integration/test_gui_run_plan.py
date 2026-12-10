@@ -12,6 +12,14 @@ class TestRunPlan(unittest.TestCase):
         self.assertEqual(result["status"], "tentative")
         self.assertEqual(result["scheduled_credits"], 93)
 
+    def test_project_management_keeps_compulsory_course_in_six_semesters(self):
+        result = service.run_plan("csp", "computer_science", "project_management", "calculus")
+        self.assertTrue(result["complete"], result.get("reason"))
+        self.assertEqual(result["scheduled_credits"], 93)
+        self.assertIn("COMP3101", result["selected_courses"])
+        self.assertNotIn("SWEN3145", result["selected_courses"])
+        self.assertTrue(set(result["plan"]).issubset(service.semester_ids()))
+
     def test_strict_timetable_rejects_unknown_times(self):
         # Foundation courses have no times, so strict mode cannot finish the degree.
         # Guards against the earlier inverted allow_unknown bug.
