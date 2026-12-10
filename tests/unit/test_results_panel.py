@@ -80,7 +80,16 @@ class TestResultsPanel(unittest.TestCase):
         result = fake_result(complete=False, status="limit_reached", shortfall=93)
         self.panel.show([("csp", result)], "")
         self.assertEqual(self.row_texts()[0][3],
-                         "Search limit reached, try another track 93 credits short")
+                         "Search limit reached, try different choices 93 credits short")
+
+    def test_partial_that_hit_the_limit_shows_limit_message(self):
+        # CSP can stop at its node budget after placing a few courses: status is
+        # "partial" but full_search_status says the limit was reached.
+        result = fake_result(complete=False, status="partial", shortfall=75)
+        result["full_search_status"] = "limit_reached"
+        self.panel.show([("csp", result)], "")
+        self.assertEqual(self.row_texts()[0][3],
+                         "Search limit reached, try different choices 75 credits short")
 
     def test_message_infeasible(self):
         result = fake_result(complete=False, status="infeasible", shortfall=12)

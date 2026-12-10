@@ -14,7 +14,7 @@ ROW_COLOURS = {   # (background, text) as (light, dark) pairs
 }
 
 STATUS_TEXT = {
-    "limit_reached": "Search limit reached, try another track",
+    "limit_reached": "Search limit reached, try different choices",
     "infeasible": "No valid plan for these choices",
     "partial": "Partial plan"
 }
@@ -73,6 +73,8 @@ def result_message(result):
             return "All requirements met (some times TBC)"
         return "All requirements met"
     status = result["status"]
+    if result.get("full_search_status") == "limit_reached":
+        status = "limit_reached"
     text = STATUS_TEXT.get(status, status)
     return f"{text} {result['credit_shortfall']} credits short"
 
