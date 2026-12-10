@@ -3,10 +3,11 @@
 import unittest
 
 from csp.constraints import build_semesters
-from csp.course_selection import (
-    find_degree_selections, select_degree_courses, validate_degree_selection
+from csp.course_selection import validate_degree_selection
+from csp.planner import plan_degree
+from tests.planner_helpers import (
+    find_degree_selections, select_degree_courses, verify_degree_plan
 )
-from csp.planner import plan_degree, verify_degree_plan
 from tests.helpers import make_course, make_degree_fixture
 
 

@@ -3,8 +3,8 @@
 import unittest
 
 from csp.constraints import build_semesters
-from csp.course_selection import select_degree_courses
-from csp.planner import plan_degree, verify_degree_plan
+from csp.planner import plan_degree
+from tests.planner_helpers import select_degree_courses, verify_degree_plan
 from tests.helpers import make_course, make_degree_fixture
 
 
@@ -75,6 +75,28 @@ class TestIntegratedSearch(unittest.TestCase):
         self.assertIn("FOUN1002", result["selected_courses"])
         self.assertNotIn("FOUN1001", result["selected_courses"])
         self.assertGreater(result["pruned_branches"], 0)
+
+    def test_alternative_prerequisite_keeps_an_earlier_semester_available(self):
+        self.courses = {
+            "COMP1001": make_course(),
+            "COMP2002": make_course(2, ("2",), "COMP1001", "WED"),
+            "COMP2003": make_course(2, ("2",), "COMP2002", "THU"),
+            "COMP2001": make_course(
+                2, ("2",), "OR(COMP1001; COMP2002)", "THU"
+            )
+        }
+        self.constraints["university_rules"].update(
+            total_credits_for_degree=12, level_2_3_credits_required=9
+        )
+        self.tracks["majors"]["test"]["advanced_required"] = ["COMP2002", "COMP2003"]
+        result = self.plan(years=2)
+        self.assertTrue(result["complete"], result["reason"])
+        self.assertIn("COMP2001", result["plan"]["Y1S2"])
+        self.assertEqual(result["plan"]["Y2S2"], ["COMP2003"])
+        self.assertTrue(verify_degree_plan(
+            "test", result["selected_courses"], result["plan"], self.courses,
+            self.constraints, self.tracks, build_semesters(2)
+        )["valid"])
 
     def test_impossible_full_degree_keeps_a_valid_partial_plan(self):
         del self.courses["COMP2002"]

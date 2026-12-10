@@ -70,6 +70,16 @@ class TestMainWindow(unittest.TestCase):
         self.assertEqual(len(self.cards()), 6)
         self.assertEqual(self.result_names(), ["CSP"])
 
+    def test_project_management_displays_compulsory_course_instead_of_elective(self):
+        self.app.options.track_box.set("Project Management")
+        self.app.run("csp")
+        self.wait_until_done()
+        cards = self.cards()
+        codes = [label.cget("text") for card in cards for label in card.course_labels]
+        self.assertEqual(len(cards), 6)
+        self.assertIn("COMP3101", codes)
+        self.assertNotIn("SWEN3145", codes)
+
     def test_run_replaces_previous_cards(self):
         self.app.run("csp")
         self.wait_until_done()

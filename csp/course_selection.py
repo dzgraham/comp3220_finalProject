@@ -224,6 +224,36 @@ def _remaining_credit_totals(options, courses, level1_target, advanced_target):
     return totals
 
 
+def _forced_semester_clashes(universe, courses, semesters, approved, timetable):
+    """Find clashes between courses that prerequisites force into one semester."""
+    domains = {code: set() for code in universe}
+    prior = set()
+    # Assume every candidate can be taken as early as its prerequisites allow.
+    # Including future elective choices keeps these bounds optimistic and safe.
+    for semester in sorted(semesters, key=lambda s: (s["year"], int(s["term"]))):
+        ready = set()
+        for code in universe:
+            if semester["term"] in courses[code]["semesters"] and prerequisites_satisfied(
+                code, prior, courses, approved
+            ):
+                domains[code].add(semester["id"])
+                ready.add(code)
+        # A course taken this semester cannot satisfy a concurrent prerequisite.
+        prior.update(ready)
+
+    forced = {}
+    for code, domain in domains.items():
+        if len(domain) == 1:
+            semester_id = next(iter(domain))
+            forced.setdefault(semester_id, set()).add(code)
+
+    clashes = {code: set() for code in universe}
+    for codes in forced.values():
+        for code in codes:
+            clashes[code] = timetable.clashes[code].intersection(codes)
+    return clashes
+
+
 def search_degree_courses(major, courses, constraints, tracks, track=None,
                           approved_courses=None, years=3, max_nodes=20000,
                           include_summer=False, allow_unknown=True, *,
@@ -278,6 +308,10 @@ def search_degree_courses(major, courses, constraints, tracks, track=None,
             "Required courses unavailable or missing prerequisites/approval: "
             + ", ".join(sorted(missing))
         )
+
+    forced_clashes = _forced_semester_clashes(
+        available, courses, planning_semesters, approved, timetable
+    )
 
     def candidate_order(code):
         # Try preferred electives first, while keeping other choices available.
@@ -344,8 +378,15 @@ def search_degree_courses(major, courses, constraints, tracks, track=None,
             return False
         key = tuple(sorted(selected))
         if key not in feasibility_cache:
-            conflict = find_overloaded_term_clique(selected, courses, years, _timetable=timetable)
-            feasibility_cache[key] = conflict is None
+            chosen = set(selected)
+            # Reject an unavoidable pair as soon as it is selected, before
+            # filling the rest of the degree with unrelated elective choices.
+            conflict = any(forced_clashes[code].intersection(chosen) for code in chosen)
+            if not conflict:
+                conflict = find_overloaded_term_clique(
+                    selected, courses, years, _timetable=timetable
+                ) is not None
+            feasibility_cache[key] = not conflict
         if not feasibility_cache[key]:
             budget.pruned_branches += 1
             return False
@@ -435,36 +476,38 @@ def search_degree_courses(major, courses, constraints, tracks, track=None,
     return outcome
 
 
-def select_degree_courses(major, courses, constraints, tracks, track=None,
-                          approved_courses=None, years=3, max_nodes=20000,
-                          include_summer=False, allow_unknown=True, *, math_track=None):
-    """Return the first academically valid selection without scheduling it."""
-    budget = SearchBudget(max_nodes)
-    outcome = search_degree_courses(
-        major, courses, constraints, tracks, track, approved_courses, years,
-        max_nodes, include_summer, allow_unknown, math_track=math_track, _budget=budget
-    )
-    if budget.limit_reached:
-        raise ValueError("Search limit reached during course selection")
-    if not outcome["selections"]:
-        raise ValueError("No valid degree course selection")
-    return outcome["selections"][0]
+# Not used by the UI; retained as comments for reference.
+# def select_degree_courses(major, courses, constraints, tracks, track=None,
+#                           approved_courses=None, years=3, max_nodes=20000,
+#                           include_summer=False, allow_unknown=True, *, math_track=None):
+#     """Return the first academically valid selection without scheduling it."""
+#     budget = SearchBudget(max_nodes)
+#     outcome = search_degree_courses(
+#         major, courses, constraints, tracks, track, approved_courses, years,
+#         max_nodes, include_summer, allow_unknown, math_track=math_track, _budget=budget
+#     )
+#     if budget.limit_reached:
+#         raise ValueError("Search limit reached during course selection")
+#     if not outcome["selections"]:
+#         raise ValueError("No valid degree course selection")
+#     return outcome["selections"][0]
 
 
-def find_degree_selections(major, courses, constraints, tracks, track=None,
-                          approved_courses=None, years=3, max_nodes=20000,
-                          include_summer=False, allow_unknown=True, *, math_track=None):
-    """Return a normal list of all selections found within the node budget."""
-    budget = SearchBudget(max_nodes)
-    outcome = search_degree_courses(
-        major, courses, constraints, tracks, track, approved_courses, years,
-        max_nodes, include_summer, allow_unknown, math_track=math_track,
-        find_all=True, _budget=budget
-    )
-    if budget.limit_reached:
-        raise ValueError("Search limit reached before all course selections were checked")
-    return outcome["selections"]
+# Not used by the UI; retained as comments for reference.
+# def find_degree_selections(major, courses, constraints, tracks, track=None,
+#                           approved_courses=None, years=3, max_nodes=20000,
+#                           include_summer=False, allow_unknown=True, *, math_track=None):
+#     """Return a normal list of all selections found within the node budget."""
+#     budget = SearchBudget(max_nodes)
+#     outcome = search_degree_courses(
+#         major, courses, constraints, tracks, track, approved_courses, years,
+#         max_nodes, include_summer, allow_unknown, math_track=math_track,
+#         find_all=True, _budget=budget
+#     )
+#     if budget.limit_reached:
+#         raise ValueError("Search limit reached before all course selections were checked")
+#     return outcome["selections"]
 
 
 # Keep the earlier import name working; it now returns an ordinary list.
-iter_degree_selections = find_degree_selections
+# iter_degree_selections = find_degree_selections
