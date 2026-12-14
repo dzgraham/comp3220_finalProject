@@ -134,3 +134,11 @@ python -m unittest tests.integration.test_csp_limits -v
   from the Greedy plan.
 - GUI: fall back to the Greedy plan when CSP reaches its search limit.
 - Data: add courses from other faculties so plans without a math field can complete.
+
+## AI Usage Statement
+
+Claude served as a reviewer and advisor during development of the interface, the CSP planner and the greedy algorithm, as well as for automated testing and documentation.
+
+Some code and data files, including constraint definitions, track data and the colour theme, were generated, then reviewed and checked before use. Claude also ran the planners across all 312 combinations to inform sections of the documentation, and produced early UI mockups and the outline for the report.
+
+All design decisions were made by the team. Each suggestion was applied or rejected during review, and every reported result comes from running the actual code.
